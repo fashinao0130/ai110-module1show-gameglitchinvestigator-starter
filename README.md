@@ -25,30 +25,40 @@ It wrote the code, ran away, and now the game is unplayable.
 
 ## 📝 Document Your Experience
 
-- [ ] Describe the game's purpose.
-- [ ] Detail which bugs you found.
-- [ ] Explain what fixes you applied.
+- [x] Describe the game's purpose.
+- [x] Detail which bugs you found.
+- [x] Explain what fixes you applied.
+
+This is a Streamlit number-guessing game: pick a difficulty, the app picks a secret number in that difficulty's range, and you guess until you either get it or run out of attempts, getting a "too high"/"too low" hint after each try.
+
+The app had several bugs when I started: the Normal and Hard difficulty ranges were swapped (Hard was actually easier), the hint text pointed the wrong direction (a "Too High" guess told you to go higher instead of lower), guesses were compared as strings instead of numbers on every other attempt (causing wrong hints), "New Game" didn't fully reset the game state, and the debug/status panel showed the previous click's state instead of the current one because of the order things were drawn in.
+
+I fixed the swapped ranges, corrected the hint direction to match the outcome, removed the string-comparison bug so guesses always compare as numbers, made "New Game" reset every piece of state (score, status, history, secret), and reordered the code so the guess is processed before anything is displayed, so the screen always reflects the current state.
 
 ## 📸 Demo Walkthrough
 
 Describe your fixed game in numbered steps so a reader can follow along without watching a video:
 
-1. <!-- Describe this step -->
-2. <!-- Describe this step -->
-3. <!-- Describe this step -->
-4. <!-- Describe this step -->
-5. <!-- Add more steps as needed -->
+1. Open the app and choose a difficulty (Easy, Normal, or Hard) from the sidebar — the allowed number range and attempt count update to match.
+2. Type a guess into the input box and click "Submit Guess" — a hint appears telling you to go higher or lower, matching the actual direction of the secret number.
+3. Keep guessing — the "Attempts left" count in the banner goes down each try, and each past guess appears in the "Developer Debug Info" panel, numbered starting from 1.
+4. Guess the secret number correctly — balloons appear, a "You won" message shows your final score, and further guesses are blocked until you start a new game.
+5. Click "New Game 🔁" — the secret number, score, attempts, and status all reset, and a "New game started" message confirms it.
 
 **Screenshot** *(optional)*: <!-- Insert a screenshot of your fixed, winning game here -->
 
 ## 🧪 Test Results
 
 ```
-# Paste your pytest output here, e.g.:
-# pytest tests/
-# ========================= X passed in 0.XXs =========================
+pytest tests/ -v
+
+tests/test_game_logic.py::test_winning_guess PASSED                      [ 33%]
+tests/test_game_logic.py::test_guess_too_high PASSED                     [ 66%]
+tests/test_game_logic.py::test_guess_too_low PASSED                      [100%]
+
+============================== 3 passed in 0.02s ===============================
 ```
 
 ## 🚀 Stretch Features
 
-- [ ] [If you choose to complete Challenge 4, describe the Enhanced UI changes here — a screenshot is optional]
+- [ ] Not attempted for this submission.

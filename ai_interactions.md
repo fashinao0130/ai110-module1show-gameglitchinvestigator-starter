@@ -10,15 +10,20 @@
 
 **What task did you give the agent?**
 
-<!-- Describe the goal you asked the agent to accomplish -->
+My tests were failing, so I asked the AI to fix them. The problem was that `logic_utils.py` had placeholder functions that just errored out instead of real code, so I asked it to move the real, already-fixed game logic out of `app.py` and into `logic_utils.py`, and then help me get everything committed and pushed to GitHub.
 
 **What did the agent do?**
 
-<!-- List the steps the agent took (files edited, commands run, etc.) -->
+- Ran `pytest` to show me exactly why the tests were failing (a `NotImplementedError`, because the real code was never moved over)
+- Copied the four game-logic functions from `app.py` into `logic_utils.py`
+- Changed `app.py` to import those functions instead of having the same code written twice
+- Found a separate bug in the test file itself (it compared a tuple to a plain string, which could never match) and fixed that too
+- Reran `pytest` to prove all 3 tests passed
+- Helped me commit and push the changes, and later helped me fix a merge conflict when GitHub had a small change I didn't have on my computer yet
 
 **What did you have to verify or fix manually?**
 
-<!-- Describe anything the agent got wrong or that required human review -->
+Before letting it change anything, I asked it to explain why it wanted to do the refactor so I actually understood it instead of just clicking yes. When it first rewrote `app.py`, it would have deleted the comments explaining each bug fix, so I caught that and asked it to keep them. I also checked the "3 passed" pytest output myself instead of just trusting it worked, and I made sure I understood each git step (like removing a token from the remote URL and revoking it) rather than letting it happen without knowing what it meant.
 
 ---
 
