@@ -1,0 +1,81 @@
+flowchart TD
+    %% ---------- Human ----------
+    Player([Player])
+    Dev([Developer / Reviewer])
+
+    %% ---------- App layer ----------
+    subgraph APP["Streamlit App (app.py)"]
+        UI["UI: guess input,<br/>hint toggle, status"]
+        State[("st.session_state<br/>secret, attempts,<br/>score, history")]
+    end
+
+    %% ---------- Core game logic ----------
+    subgraph LOGIC["Game Logic (logic_utils.py)"]
+        Parse["parse_guess<br/>validate input"]
+        Check["check_guess<br/>ground truth: Win / Too High / Too Low"]
+        Score["update_score"]
+    end
+
+    %% ---------- Agentic hint coach ----------
+    subgraph AGENT["Agentic Hint Coach (rule-based, no API)"]
+        Plan["1. PLAN<br/>derive remaining range<br/>from guess history"]
+        Act["2. ACT<br/>draft hint:<br/>narrowed range / binary-search tip"]
+        Verify{"3. CHECK<br/>hint consistent with<br/>check_guess and true secret?"}
+        Fix["Correct hint<br/>(retry, max N)"]
+        Fallback["Safe fallback hint:<br/>plain Higher / Lower"]
+    end
+
+    %% ---------- Logging ----------
+    Log[("Log file<br/>guesses, drafted hints,<br/>check results, retries,<br/>fallbacks, errors")]
+
+    %% ---------- Reliability / testing ----------
+    subgraph TEST["Reliability and Testing"]
+        Unit["pytest unit tests<br/>logic + coach"]
+        Sim["Simulation harness<br/>many seeded games<br/>per difficulty"]
+        Metrics["Metrics report<br/>hint accuracy, consistency,<br/>fallback rate, win rate"]
+    end
+
+    %% ---------- Main data flow ----------
+    Player -->|"enters guess"| UI
+    UI --> Parse
+    Parse -->|"invalid: error message"| UI
+    Parse -->|"valid int"| Check
+    Check -->|"outcome"| Score
+    Score --> State
+    State -->|"history + outcome"| Plan
+    Plan --> Act
+    Act --> Verify
+    Verify -->|"pass"| UI
+    Verify -->|"fail"| Fix
+    Fix -->|"re-check"| Verify
+    Fix -.->|"retries exhausted"| Fallback
+    Fallback --> UI
+    UI -->|"hint + result"| Player
+
+    %% ---------- Logging flow ----------
+    Parse -.-> Log
+    Act -.-> Log
+    Verify -.-> Log
+    Fallback -.-> Log
+
+    %% ---------- Testing flow ----------
+    Unit -->|"asserts"| LOGIC
+    Unit -->|"asserts"| AGENT
+    Sim -->|"plays automated games"| AGENT
+    Sim -->|"compares hints to ground truth"| Check
+    Sim --> Metrics
+
+    %% ---------- Human oversight ----------
+    Metrics ==>|"human reviews<br/>before trusting AI"| Dev
+    Log ==>|"human audits<br/>failures and fallbacks"| Dev
+    Dev ==>|"adjusts rules<br/>and thresholds"| AGENT
+    Player -.->|"sees plain hint if<br/>coach is unsure"| Fallback
+
+    classDef human fill:#fde68a,stroke:#b45309,color:#000
+    classDef ai fill:#bfdbfe,stroke:#1d4ed8,color:#000
+    classDef test fill:#bbf7d0,stroke:#15803d,color:#000
+    classDef store fill:#e5e7eb,stroke:#4b5563,color:#000
+    class Player,Dev human
+    class Plan,Act,Verify,Fix,Fallback ai
+    class Unit,Sim,Metrics test
+    class State,Log store
