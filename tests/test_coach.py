@@ -117,3 +117,53 @@ def test_coach_signature_has_no_secret():
     import inspect
     assert "secret" not in inspect.signature(plan).parameters
     assert "secret" not in inspect.signature(draft_hint).parameters
+
+
+def test_hint_reports_remaining_count_and_worst_case_guesses():
+    hint = draft_hint([(10, "Too Low")], 1, 100)     # removes 10 of 100 numbers
+    assert "90 numbers are still possible" in hint.text
+    assert hint.guesses_needed == 7          # 90 numbers -> 7 guesses worst case
+
+
+def test_hint_celebrates_a_big_cut():
+    hint = draft_hint([(50, "Too High"), (25, "Too Low")], 1, 100)  # 49 -> 24
+    assert "Big cut: 49 possibilities down to 24" in hint.text
+
+
+def test_guesses_needed_matches_binary_search():
+    for size in range(1, 200):
+        lo, hi = 1, size
+        steps, a, b = 0, lo, hi
+        # worst-case binary search steps to find any number in [1, size]
+        worst = 0
+        for target in range(lo, hi + 1):
+            a, b, steps = lo, hi, 0
+            while True:
+                mid = (a + b) // 2
+                steps += 1
+                if mid == target:
+                    break
+                a, b = (mid + 1, b) if target > mid else (a, mid - 1)
+            worst = max(worst, steps)
+        assert size.bit_length() == worst
+
+
+def test_trace_records_plan_act_check():
+    hint = generate_hint([(50, "Too High")], 1, 100, secret=30)
+    assert hint.trace[0].startswith("PLAN")
+    assert any(line.startswith("ACT") for line in hint.trace)
+    assert hint.trace[-1].startswith("CHECK: PASS")
+
+
+def test_trace_records_rejected_draft_and_fallback():
+    def always_wrong(moves, low, high, attempt=0):
+        return Hint("The secret is between 60 and 90. Try 75.", 60, 90, 75)
+
+    hint = generate_hint([(50, "Too High")], 1, 100, secret=30, drafter=always_wrong)
+    assert sum(line.startswith("CHECK: FAIL") for line in hint.trace) == 3
+    assert hint.trace[-1].startswith("FALLBACK")
+
+
+def test_trace_never_contains_the_secret():
+    hint = generate_hint([(50, "Too High")], 1, 100, secret=37)
+    assert not any("37" in line for line in hint.trace)

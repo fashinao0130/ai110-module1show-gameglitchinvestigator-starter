@@ -78,3 +78,40 @@ def test_secret_hidden_unless_developer_mode():
     assert len(at.expander) == 0
     at.sidebar.checkbox[0].check().run()
     assert len(at.expander) == 1
+
+
+def captions(at):
+    return " ".join(c.value for c in at.caption)
+
+
+def test_verified_line_and_pace_line_shown():
+    at = guess(fresh(30), "50")
+    assert "Hint verified against the real answer" in captions(at)
+    assert "guesses left" in captions(at)
+    assert "49 numbers are still possible" in texts(at)
+
+
+def test_heads_up_when_range_needs_more_guesses_than_left():
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    at.selectbox[0].select("Hard").run()          # 1-100, only 5 guesses
+    at.session_state["secret"] = 5
+    for g in ["100", "99", "98", "97"]:          # 4 attempts used, 1 left
+        at = guess(at, g)
+    assert "Heads up" in captions(at)
+
+
+def test_coach_trace_only_in_developer_mode():
+    at = guess(fresh(30), "50")
+    assert len(at.expander) == 0
+    at.sidebar.checkbox[0].check().run()
+    labels = [e.label for e in at.expander]
+    assert any("Coach trace" in label for label in labels)
+    shown = " ".join(m.value for m in at.markdown)
+    assert "PLAN" in shown and "CHECK: PASS" in shown
+
+
+def test_hint_toggle_off_hides_coach_output():
+    at = fresh(30)
+    at.checkbox[0].uncheck().run()
+    at = guess(at, "50")
+    assert "Hint verified" not in captions(at)

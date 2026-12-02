@@ -96,11 +96,27 @@ These outputs were captured from the running app and coach, not written by hand.
 
 | Player guesses | System responds |
 |---|---|
-| `50` | Go LOWER! The secret is between 1 and 49. Try 25 to cut the range in half. |
-| `10` | Go HIGHER! The secret is between 11 and 49. Try 30 to cut the range in half. |
+| `50` | Go LOWER! 49 numbers are still possible. The secret is between 1 and 49. Try 25 to cut the range in half.<br>✓ Hint verified against the real answer.<br>You have 7 guesses left. Halving the range needs at most 6 more. |
+| `10` | Go HIGHER! 39 numbers are still possible. The secret is between 11 and 49. Try 30 to cut the range in half.<br>✓ Hint verified against the real answer.<br>You have 6 guesses left. Halving the range needs at most 6 more. |
 | `30` | You won! The secret was 30. Final score: 50 |
 
-Each hint is narrower than the last because the coach remembers earlier guesses.
+Each hint is narrower than the last because the coach remembers earlier guesses, and
+the "verified" line appears only after the check step passes.
+
+With **Developer mode** on, a "Coach trace" panel shows the plan, act, and check steps
+for the latest hint (it never prints the secret). After the first guess above it shows:
+
+```
+PLAN: from the guess history, the secret is in 1 to 49.
+ACT (draft 1): "49 numbers are still possible. The secret is between 1 and 49. Try 25 to cut the range in half."
+CHECK: PASS, the draft matches the real answer.
+Result: coach, retries: 0
+```
+
+If a draft fails the check, the trace shows the rejected draft, the reason, and any
+retry or fallback. A fallback shows "⚠️ Coach was unsure, so this is a basic hint."
+instead of the verified line. When the range needs more guesses than you have left,
+the app adds a "Heads up" line.
 
 **2. Bad input is rejected without costing an attempt**
 
@@ -111,13 +127,13 @@ Each hint is narrower than the last because the coach remembers earlier guesses.
 | `99` | Guess must be between 1 and 50. | 0 |
 | *(blank)* | Enter a guess. | 0 |
 
-**3. The check step catching a bad hint** (secret is 30, player guessed 50)
+**3. The check step catching a bad hint** (Normal difficulty, range 1 to 50, secret is 30, player guessed 50)
 
 A deliberately faulty drafter claims *"The secret is between 60 and 90"*, which would
 send the player the wrong way. The check rejects it:
 
 - **One bad draft, then a good one:** the coach retries and shows
-  *"The secret is between 1 and 49. Try 25 to cut the range in half."* (logged as 1 retry).
+  *"49 numbers are still possible. The secret is between 1 and 49. Try 25 to cut the range in half."* (logged as 1 retry).
 - **Every draft bad:** after 3 failed drafts the coach gives up and shows the plain
   *"📉 Go LOWER!"* instead, and the reason is written to the log.
 
@@ -148,7 +164,7 @@ send the player the wrong way. The check rejects it:
 
 ## Testing Summary
 
-**At a glance:** 56 out of 56 automated tests passed. Across 12,854 simulated hints,
+**At a glance:** 66 out of 66 automated tests passed. Across 12,854 simulated hints,
 100% were sound and 100% were consistent. With 30% of drafts deliberately corrupted,
 the check step caught the bad ones (16.7% retried, 1.6% fell back to the plain hint)
 and no false hint reached the player, but the hints that did get through were less
@@ -158,7 +174,7 @@ scores or human evaluation; reliability is measured by automated tests, the
 simulation, and logging.
 
 **What worked**
-- 56 automated tests pass, covering the game logic, the coach (including retry and
+- 66 automated tests pass, covering the game logic, the coach (including retry and
   fallback paths), the simulation thresholds, and the real Streamlit app run headlessly.
 - The simulation graded 12,854 hints across every difficulty and four player strategies
   (random, edge-hugging, repeating, and following the coach): **100% sound** (the secret

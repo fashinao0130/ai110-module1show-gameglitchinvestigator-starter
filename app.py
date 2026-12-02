@@ -41,6 +41,7 @@ def reset_game():
     st.session_state.status = "playing"
     # (guess, outcome) pairs; the coach plans its hints from this.
     st.session_state.moves = []
+    st.session_state.last_hint = None  # most recent coach result, for dev trace
     logger.info("new game difficulty=%s range=%d-%d", difficulty, low, high)
 
 
@@ -107,6 +108,7 @@ elif submit:
 
         if outcome == "Win":
             celebrate = True
+            st.session_state.last_hint = None
             st.session_state.status = "won"
             feedback.append((
                 st.success,
@@ -120,9 +122,28 @@ elif submit:
                 hint = generate_hint(
                     st.session_state.moves, low, high, st.session_state.secret
                 )
+                st.session_state.last_hint = hint
                 feedback.append((st.warning, f"{message} {hint.text}"))
+
                 if hint.source == "fallback":
-                    feedback.append((st.caption, "Coach was unsure, showing a basic hint."))
+                    feedback.append((st.caption, "⚠️ Coach was unsure, so this is a basic hint."))
+                else:
+                    fixed = f" (corrected after {hint.retries} bad draft{'s' if hint.retries != 1 else ''})" if hint.retries else ""
+                    feedback.append((st.caption, f"✓ Hint verified against the real answer{fixed}."))
+
+                    left = attempt_limit - st.session_state.attempts
+                    if hint.guesses_needed is not None and left > 0:
+                        if hint.guesses_needed > left:
+                            pace = (
+                                f"Heads up: you have {left} guesses left, but even perfect "
+                                f"halving may need {hint.guesses_needed} more. You may need some luck."
+                            )
+                        else:
+                            pace = (
+                                f"You have {left} guesses left. Halving the range "
+                                f"needs at most {hint.guesses_needed} more."
+                            )
+                        feedback.append((st.caption, pace))
             if st.session_state.attempts >= attempt_limit:
                 st.session_state.status = "lost"
                 feedback.append((
@@ -155,6 +176,13 @@ if dev_mode:
             "History:",
             {n: move for n, move in enumerate(st.session_state.moves, start=1)},
         )
+
+    last = st.session_state.last_hint
+    if last is not None:
+        with st.expander("Coach trace (plan → act → check)", expanded=True):
+            for line in last.trace:
+                st.write(line)
+            st.write(f"Result: **{last.source}**, retries: {last.retries}")
 
 st.divider()
 st.caption("Hints are drafted by a rule-based coach and verified before you see them.")
